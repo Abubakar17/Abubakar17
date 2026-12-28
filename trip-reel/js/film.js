@@ -17,33 +17,45 @@ const pairKey = (a, b) => [a.lon + ',' + a.lat, b.lon + ',' + b.lat].sort().join
 // Where most of the year happened, when a far-off place or two would otherwise squash it.
 function heartCam(S, stops, y, half) { const all = [...new Map(stops.map(s => [s.lon + ',' + s.lat, unit(s.lon, s.lat)])).values()]; let keep = all, full = fitCam(all, y, half); if (all.length < 12) return null;
   for (let i = 0; i < Math.floor(all.length * .1); i++) { const c = fitCam(keep, y, half).c; keep = keep.slice().sort((a, b) => dot(b, c) - dot(a, c)).slice(0, -1); } const h = fitCam(keep, y, half); return h.R > full.R * 1.5 ? h : null; }
-function buildFilm(trip, photos, bpm) { const { stops } = trip, S = tripStats(stops), n = stops.length, L = S.legs, beat = 60 / bpm, seen = new Set(), been = new Set(), seg = [], busy = L.length > 16, grid = busy ? beat / 2 : beat;
+function buildFilm(trip, photos, bpm) { const { stops } = trip, S = tripStats(stops), n = stops.length, L = S.legs, beat = 60 / bpm, seen = new Set(), been = new Set(), seg = [], busy = L.length > 16, story = trip.length === 60, tight = story && L.length > 24, grid = tight ? beat / 4 : busy ? beat / 2 : beat; // 60 seconds is a promise: it has to fit one story
   const first = stops.map(s => { const k = s.lon + ',' + s.lat, f = !seen.has(k); seen.add(k); return f; }), plan = [], has = i => photos.has(stops[i].id);
-  const stopAt = i => { if (first[i] || has(i) || !busy) plan.push({ type: 'stop', i, w: has(i) ? 2.1 : first[i] ? 1.05 : .5, min: has(i) ? 1.1 : busy ? .5 : .45 }); };
+  const stopAt = i => { if (tight && stops[i].pass && stops[i].name.includes('Airport') && !has(i)) return; if (first[i] || has(i) || !busy) plan.push({ type: 'stop', i, w: has(i) ? 2.1 : first[i] ? 1.05 : .5, min: has(i) ? 1.1 : busy ? .5 : .45 }); };
   stopAt(0); for (let i = 0; i < L.length;) { const l = L[i], k = pairKey(l.from, l.to) + l.mode, known = been.has(k); let run = 1; while (known && L[i + run] && pairKey(L[i + run].from, L[i + run].to) + L[i + run].mode === k && !has(i + run) && !L[i + run].to.via) run++;
     if (run >= 3) { plan.push({ type: 'shuttle', i, n: run, w: Math.min(3.4, 1 + run * .2), min: Math.min(3, .9 + run * .15) }); i += run; stopAt(i); continue; }
     been.add(k); plan.push({ type: 'leg', i, w: known && busy ? .5 : clamp(1.2 + Math.log10(Math.max(l.km, 20) / 200) * .5, 1, 2.2) * (l.to.via ? 1.7 : 1), min: known && busy ? .5 : l.to.via ? 3 : busy ? .77 : .95 }); i++; stopAt(i); }
-  const intro = Math.round(3.6 / beat) * beat, unitT = clamp((trip.length - intro - OUTRO) / plan.reduce((a, p) => a + p.w, 0), .4, 2.1); let t = intro;
+  if (tight) for (const p of plan) { const known = p.type === 'leg' && p.w === .5; const lap = known && [1, 2].some(d => L[p.i - d] && L[p.i - d].to.via), far = known && L[p.i].km > 300; p.w = lap ? .8 : far ? .5 : known ? .3 : p.type === 'stop' ? p.w * .8 : p.w; p.min = lap ? .62 : far ? .4 : known ? .22 : p.type === 'stop' ? (has(p.i) ? .75 : .36) : p.type === 'shuttle' ? 1.5 : L[p.i].to.via ? 2.3 : .5; }
+  const intro = Math.round((tight ? 3 : 3.6) / beat) * beat, unitT = clamp((trip.length - intro - OUTRO) / plan.reduce((a, p) => a + p.w, 0), .4, 2.1); let t = intro;
   for (const p of plan) { const d = Math.max(Math.ceil(p.min / grid - .05), Math.round(p.w * unitT / grid)) * grid; seg.push({ ...p, a: t, b: t += d }); }
-  const out = Math.ceil((t - intro) / beat - .01) * beat + intro; seg[seg.length - 1].b = out; const heart = heartCam(S, stops, 660, 430); t = out + OUTRO + (heart ? 1.8 : 0);
+  const heart = heartCam(S, stops, 660, 430), tail = tight ? 7 : OUTRO + (heart ? 1.8 : 0), most = 59 - intro - tail;
+  if (story && t - intro > most) { const k = most / (t - intro); for (const q of seg) { q.a = intro + (q.a - intro) * k; q.b = intro + (q.b - intro) * k; } t = intro + most; }
+  const out = story ? t : Math.ceil((t - intro) / beat - .01) * beat + intro; seg[seg.length - 1].b = out; t = out + tail;
+  // legs with no pause between them flow as one movement, easing only where it really sets off and arrives
+  for (let i = 0; i < seg.length;) { if (seg[i].type !== 'leg') { i++; continue; } let j = i; const lap = q => L[q.i].to.via; while (!lap(seg[j]) && seg[j + 1] && seg[j + 1].type === 'leg' && !lap(seg[j + 1])) j++; const a = seg[i].a, b = seg[j].b, cuts = seg.slice(i, j + 1).map(q => (q.b - a) / (b - a)); let c0 = 0; cuts.forEach((c1, k) => { const q = seg[i + k]; q.run = { a, b, c0, c1 }; q.a = a + (b - a) * unglide(c0); q.b = a + (b - a) * unglide(c1); q.fadeIn = !k || L[q.i - 1].mode !== L[q.i].mode; q.fadeOut = k === cuts.length - 1 || L[q.i + 1].mode !== L[q.i].mode; c0 = c1; }); i = j + 1; }
   // how close the camera gets: nearer for short hops, further back when the pace is quick, and no dive at all where it doesn't stop
-  const near = stops.map((s, i) => { const by = [L[i - 1], L[i]].filter(Boolean), hold = seg.find(q => q.type === 'stop' && q.i === i); if (!hold) return Math.min(...by.map(fitLeg)); const d = Math.min(...by.map(l => l.theta), .2); return clamp(2200 / d, 27000, 52000) * lerp(busy ? .5 : .65, 1, clamp((hold.b - hold.a - .4) / 1.4)); });
+  const near = stops.map((s, i) => { if (tight) { const f = [L[i - 1], L[i]].filter(l => l && !l.to.via).map(l => Math.log(fitLeg(l))); return clamp(Math.exp(f.reduce((a, b) => a + b, 0) / Math.max(1, f.length)) * 1.15, 1500, 22000); } const by = [L[i - 1], L[i]].filter(Boolean), hold = seg.find(q => q.type === 'stop' && q.i === i); if (!hold) return Math.min(...by.map(fitLeg)); const d = Math.min(...by.map(l => l.theta), .2); return clamp(2200 / d, 27000, 52000) * lerp(tight ? .34 : busy ? .5 : .65, 1, clamp((hold.b - hold.a - .4) / 1.4)); });
   const u = stops.map(s => unit(s.lon, s.lat)), every = L.flatMap(l => l.pts.filter((_, i) => i % 8 === 0)).concat(u), end = fitCam(every, 660, 400);
-  return { trip, S, seg, near, u, first, photos, intro, out, T: t, end, heart, wide: busy ? .5 : 1, beat }; }
+  return { trip, S, seg, near, u, first, photos, intro, out, T: t, end, heart, tight, busy, wide: busy ? .5 : 1, beat }; }
 
+const glide = k => { k = clamp(k); return k * k * (3 - 2 * k); };
+function unglide(y) { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (glide(m) < y) a = m; else b = m; } return (a + b) / 2; }
+const legAt = (s, t) => clamp((glide((t - s.run.a) / (s.run.b - s.run.a)) - s.run.c0) / Math.max(1e-6, s.run.c1 - s.run.c0));
+// A long run of repeats is shown as a few unhurried trips there and back.
+function shuttleAt(s, k) { let m = Math.max(1, Math.round((s.b - s.a) / .5)); if ((m - s.n) % 2) m++; m = Math.min(m, s.n); const j = Math.min(m - 1, Math.floor(k * m)); return [j % 2, glide(k * m - j)]; }
 const pitchOf = R => lerp(8, 40, smooth(6.2, 9.4, Math.log(R))) * DEG;
-function aimAt(F, t) { const { seg, S, near, u } = F, mk = (c, R) => ({ c, R, pitch: pitchOf(R), y: 960, bearing: 0 });
+function aimAt(F, t) { const { seg, S, near, u, tight } = F, mk = (c, R) => ({ c, R, pitch: pitchOf(R), y: 960, bearing: 0 });
   if (t < F.intro) { const k = t / F.intro, go = smooth(.52, 1, k), turn = 1 - Math.pow(1 - Math.min(1, k / .75), 3), a = F.trip.stops[0], c = unit(a.lon - 75 * (1 - turn), lerp(a.lat * .4 + 8, a.lat, turn)); return mk(c, Math.exp(lerp(Math.log(445), Math.log(near[0]), go * go * (1.6 - .6 * go)))); }
   if (t >= F.out) { const last = near.length - 1, R0 = near[last] * 1.05, k = smooth(0, 1, (t - F.out) / 1.7), h = F.heart ? smooth(2.6, 5, t - F.out) : 0, e = h ? { c: slerp(F.end.c, F.heart.c, h), R: Math.exp(lerp(Math.log(F.end.R), Math.log(F.heart.R), h)), y: 660 } : F.end, d = 1 + .035 * clamp((t - F.out - 1.4) / 5); return { c: slerp(u[last], e.c, smooth(0, .9, k)), R: Math.exp(lerp(Math.log(R0), Math.log(e.R), k)) * d, pitch: lerp(pitchOf(R0), 0, k), y: lerp(960, e.y, k), bearing: 0 }; }
   const s = seg.find(q => t < q.b) || seg[seg.length - 1], k = clamp((t - s.a) / (s.b - s.a));
   if (s.type === 'stop') return mk(u[s.i], near[s.i] * (1 + .05 * k));
-  const l = S.legs[s.i], fit = fitLeg(l); if (s.type === 'shuttle') return mk(along(l.cam, .5), fit * .95);
+  const l = S.legs[s.i], fit = fitLeg(l); if (s.type === 'shuttle') return mk(along(l.cam, .5), tight ? Math.min(fit, 22000) : fit * .95);
+  if (tight) return mk(along(l.cam, legAt(s, t)), l.to.via ? Math.min(fit, 120000) : Math.min(fit * 1.05, 22000));
   const Ra = near[s.i] * 1.05, Rb = near[s.i + 1], base = lerp(Math.log(Ra), Math.log(Rb), smooth(0, 1, k)), dip = Math.max(l.to.via ? -9 : 0, (Math.log(Ra) + Math.log(Rb)) / 2 - Math.log(fit)), hump = smooth(0, .42, k) * (1 - smooth(.58, 1, k));
-  const cam = mk(along(l.cam, travel(k)), Math.exp(base - dip * hump)); cam.bearing = Math.sin(Math.PI * k) * (s.i % 2 ? .1 : -.1); return cam; }
-// The camera's aim is worked out for the whole film, then softened so quick changes never jerk.
-function camAt(F, t) { const hz = 30; if (!F.track) { const n = Math.ceil(F.T * hz) + 2, raw = Array.from({ length: n }, (_, i) => { const c = aimAt(F, i / hz); return [...c.c, Math.log(c.R), c.pitch, c.y, c.bearing]; }), W = Array.from({ length: 37 }, (_, i) => Math.exp(-(((i - 18) / (F.S.legs.length > 16 ? 7 : 4)) ** 2) / 2)), sum = W.reduce((a, b) => a + b); F.track = raw.map((_, i) => { const o = new Float64Array(7); W.forEach((w, j) => { const r = raw[clamp(i + j - 18, 0, n - 1)]; for (let q = 0; q < 7; q++) o[q] += r[q] * w / sum; }); return o; }); }
+  const cam = mk(along(l.cam, legAt(s, t)), Math.exp(base - dip * hump)); cam.bearing = Math.sin(Math.PI * k) * (s.i % 2 ? .1 : -.1); return cam; }
+// The camera's aim is worked out for the whole film, then softened: position lightly, zoom more so, so it never pumps in and out.
+function camAt(F, t) { const hz = 30; if (!F.track) { const n = Math.ceil(F.T * hz) + 2, raw = Array.from({ length: n }, (_, i) => { const c = aimAt(F, i / hz); return [...c.c, Math.log(c.R), c.pitch, c.y, c.bearing]; });
+    const soft = (cols, sd) => { const r = Math.ceil(sd * 3), W = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-(((i - r) / sd) ** 2) / 2)), sum = W.reduce((a, b) => a + b); return raw.map((_, i) => cols.map(q => { let o = 0; for (let j = 0; j <= 2 * r; j++) o += raw[clamp(i + j - r, 0, n - 1)][q] * W[j]; return o / sum; })); };
+    const pos = soft([0, 1, 2, 5, 6], F.tight ? 9 : F.busy ? 7 : 4), zoom = soft([3], F.tight ? 19 : F.busy ? 17 : 6); F.track = pos.map((p, i) => { const R = zoom[i][0], flat = smooth(F.out, F.out + 1.7, i / hz); return [p[0], p[1], p[2], R, pitchOf(Math.exp(R)) * (1 - flat), p[3], p[4]]; }); }
   const x = clamp(t * hz, 0, F.track.length - 1.001), i = Math.floor(x), A = F.track[i], B = F.track[i + 1], m = q => lerp(A[q], B[q], x - i); return { c: norm([m(0), m(1), m(2)]), R: Math.exp(m(3)), pitch: m(4), y: m(5), bearing: m(6) }; }
-const travel = k => { k = clamp((k - .06) / .88); return k * k * k * (k * (6 * k - 15) + 10); };
 
 function fitText(g, s, size, max, weight = 800, font = FONT) { g.font = `${weight} ${size}px ${font}`; const w = g.measureText(s).width; if (w > max) g.font = `${weight} ${size * max / w}px ${font}`; return Math.min(1, max / w) * size; }
 function text(g, s, x, y, fill, align = 'center') { g.textAlign = align; g.fillStyle = fill; g.fillText(s, x, y); }
@@ -60,15 +72,16 @@ function drawFrame(g, F, t) { const { S, seg, trip, u } = F, stops = trip.stops,
   const V = drawMap(g, cam, visited); let km = 0, live = null;
   const drawn = new Set(); // a route travelled ten times is still drawn once
   for (const s of seg) { if (s.type === 'stop' || t < s.a) continue; const l = S.legs[s.i], k = clamp((t - s.a) / (s.b - s.a));
-    if (s.type === 'shuttle') { for (let j = 0; j < s.n; j++) km += S.legs[s.i + j].km * clamp(k * s.n - j); if (k < 1) { const j = Math.min(s.n - 1, Math.floor(k * s.n)), q = smooth(0, 1, k * s.n - j); live = [S.legs[s.i + j], q, k, s.n]; } continue; }
-    const p = k >= 1 ? 1 : travel(k), key = pairKey(l.from, l.to) + l.mode + (l.to.via || ''); km += l.km * p; if (k < 1) live = [l, p, k]; if (!drawn.has(key)) { drawRoute(g, V, l, p, k < 1 ? 1.15 : lerp(.5, 1, outK), k < 1 ? 1 : lerp(1, F.wide, outK)); if (k >= 1) drawn.add(key); } }
+    if (s.type === 'shuttle') { for (let j = 0; j < s.n; j++) km += S.legs[s.i + j].km * clamp(k * s.n - j); if (k < 1) { const [j, q] = shuttleAt(s, k); live = [S.legs[s.i + j], q, k, s.n, s]; } continue; }
+    const p = k >= 1 ? 1 : legAt(s, t), key = pairKey(l.from, l.to) + l.mode + (l.to.via || ''); km += l.km * p; if (k < 1) live = [l, p, k, 0, s]; if (!drawn.has(key)) { drawRoute(g, V, l, p, k < 1 ? 1.15 : lerp(.5, 1, outK), k < 1 ? 1 : lerp(1, F.wide, outK)); if (k >= 1) drawn.add(key); } }
   if (t > F.intro * .7) seg.forEach(s => { if (s.type === 'stop' && t > s.a - .3) dotAt(g, V, u[s.i], '255,255,255', final ? 13 * F.wide : 16); });
   if (cur.type === 'stop' && !final && t > F.intro) for (const d of [0, .5]) { const k = ((t - cur.a) * .8 + d) % 1, p = V.at(u[cur.i]); g.strokeStyle = `rgba(245,242,255,${.6 * (1 - k)})`; g.lineWidth = 4; g.beginPath(); g.ellipse(p.x, p.y, 30 + 130 * k, (30 + 130 * k) * .78, 0, 0, 7); g.stroke(); }
-  if (live) { const [l, p, k] = live; drawVehicle(g, V, l, p, .95 * smooth(0, .1, k) * (1 - smooth(.92, 1, k)), t); }
+  if (live) { const [l, p, k, , s] = live; drawVehicle(g, V, l, p, .95 * (s.fadeIn === false ? 1 : smooth(0, .12, k)) * (s.fadeOut === false ? 1 : 1 - smooth(.9, 1, k)), t); }
   scrim(g, 420, 0, .75); if (!final) { scrim(g, 1080, 1700, .9); g.fillStyle = 'rgba(11,12,29,.9)'; g.fillRect(0, 1700, FW, 220); }
 
   // city names (and photos) arrive just before the camera settles and leave as it lifts off
-  if (!final || t < F.out + .4) for (const s of seg) { if (s.type !== 'stop') continue; const inn = clamp((t - s.a + .28) / .42), gone = clamp((t - s.b) / .26); if (inn <= 0 || gone >= 1) continue; const c = stops[s.i], img = F.photos.get(c.id), p = V.at(u[s.i]), e = 1 - Math.pow(1 - inn, 3);
+  const names = seg.filter(s => s.type === 'stop');
+  if (!final || t < F.out + .4) for (const [n, s] of names.entries()) { const lead = n ? Math.min(.28, (s.a - names[n - 1].b) * .45) : .28, tail = names[n + 1] ? Math.max(.04, Math.min(.26, (names[n + 1].a - s.b) * .5)) : .26, inn = clamp((t - s.a + lead) / (lead + .14)), gone = clamp((t - s.b) / tail); if (inn <= 0 || gone >= 1) continue; const c = stops[s.i], img = F.photos.get(c.id), p = V.at(u[s.i]), e = 1 - Math.pow(1 - inn, 3);
     if (img) drawPhoto(g, img, p, Math.min(clamp((t - s.a + .2) / .5), 1 - gone), (s.i % 2 ? 1 : -1) * .035);
     g.globalAlpha = e * (1 - gone); const y = 1215 + 60 * (1 - e) - 40 * gone, name = c.label || c.name; g.shadowColor = 'rgba(8,8,24,.8)'; g.shadowBlur = 24; fitText(g, name, 210, 960); text(g, name, 540, y, INK.paper); fitText(g, countryName(c.cc), 54, 800, 600, TEXT); text(g, `${flag(c.cc)}  ${countryName(c.cc)}`, 540, y + 82, '#d6d4f7'); g.shadowBlur = 0; g.globalAlpha = 1; }
 

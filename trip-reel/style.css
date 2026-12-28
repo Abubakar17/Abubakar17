@@ -90,6 +90,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #tracks{grid-template-columns:repeat(2,1fr)}
 .choice{min-height:52px;padding:8px 14px;border-radius:16px;background:var(--raise);display:grid;align-content:center;line-height:1.2}
 #tracks .choice{text-align:left}
+#lengths .choice{padding:8px 4px}#lengths small{font-size:13px}
 .choice small{font-weight:500;font-size:15px;color:var(--dim)}
 .choice[aria-checked=true]{background:var(--ink);color:#15173a}.choice[aria-checked=true] small{color:#4a4d80}
 #own{padding:14px 16px;background:var(--raise);border-radius:16px}

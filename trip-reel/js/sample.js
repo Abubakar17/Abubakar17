@@ -1,5 +1,5 @@
 // The trip shown when the page is first opened. No photos ship with it.
-const SAMPLE = { length: 90, stops: [
+const SAMPLE = { length: 60, stops: [
   {"id":"t0","name":"Compiègne","cc":"FR","lon":2.826,"lat":49.418,"mode":"train"},
   {"id":"t1","name":"Paris","cc":"FR","lon":2.348,"lat":48.854,"mode":"train"},
   {"id":"t2","name":"Compiègne","cc":"FR","lon":2.826,"lat":49.418,"mode":"train"},
