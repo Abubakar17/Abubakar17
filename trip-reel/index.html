@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trip reel</title>
+<meta name="claude:search" content="Trip reel makes a vertical travel map video from the places someone visited in a year. You type or paste cities, choose plane, train, car, bus or boat between them, add photos and music, then preview and export an MP4. It has a dusk-blue night globe with city lights and glowing routes, and ends with total kilometres and countries. Also known as a travel map animation, route animation or year-in-travel recap.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Turn the places you went this year into a map video you can share.">
+<meta name="theme-color" content="#0f1126">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trip reel">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="Map preview">
+    <div id="screen"><canvas id="view" width="720" height="1280" role="img" aria-label="Map of your trip"></canvas><p id="loading">Loading the map</p></div>
+    <div id="player">
+      <button id="pause" class="icon" aria-label="Pause"></button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the film">
+      <span id="clock">0:00</span>
+      <button id="closePlayer" class="icon" aria-label="Close preview"></button>
+    </div>
+  </section>
+
+  <section id="desk">
+    <header>
+      <h1>Trip reel</h1>
+      <input id="title" type="text" maxlength="28" aria-label="Title of your film" placeholder="Name your year" autocomplete="off" spellcheck="false">
+      <p id="tally" aria-live="polite"></p>
+    </header>
+    <p id="sample" hidden>This is a sample trip. <button id="startOwn" class="link">Clear it and add yours</button></p>
+
+    <div id="composer">
+      <label for="city" id="ask">Where next?</label>
+      <div id="modes" role="radiogroup" aria-label="How you got there"></div>
+      <div id="searchBox">
+        <input id="city" type="text" placeholder="Type a city" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-expanded="false" aria-controls="results">
+        <ul id="results" role="listbox" aria-label="Matching places"></ul>
+      </div>
+      <div id="quick"></div>
+      <button id="openPaste" class="link">Lots of places? Paste a list</button>
+    </div>
+
+    <ol id="stops"></ol>
+
+    <div id="options">
+      <h2>Length</h2>
+      <div id="lengths" class="choices" role="radiogroup" aria-label="Length of the film"></div>
+      <p id="lengthNote" class="note"></p>
+      <h2>Music</h2>
+      <div id="tracks" class="choices" role="radiogroup" aria-label="Music"></div>
+      <div id="own" hidden><p id="songName"></p><label for="songStart">Start the song at <output id="songAt">0:00</output></label><input id="songStart" type="range" min="0" max="100" value="0" step="1"><button id="swapSong" class="link">Choose another song</button></div>
+      <label class="check"><input id="sfx" type="checkbox"> <span>Add travel sounds</span></label>
+    </div>
+    <footer>Your trips, photos and song stay on this device. Town data: GeoNames (CC BY 4.0). Map data: Natural Earth.</footer>
+  </section>
+
+  <nav id="bar"><button id="play">Preview</button><button id="make" class="primary">Make video</button></nav>
+</main>
+
+<dialog id="paste"><form method="dialog"><h2>Paste your places</h2><p>One per line, in the order you went. Add how you got there, or leave it out and it becomes a plane.</p><textarea id="list" rows="9" placeholder="Karachi&#10;Dubai by plane&#10;Istanbul by plane&#10;Ankara by train&#10;Göreme, Turkey by bus"></textarea><p id="pasteNote" class="note" role="status"></p><div class="row"><button value="cancel" type="button" id="cancelPaste">Cancel</button><button id="addPaste" class="primary" type="button">Add places</button></div></form></dialog>
+
+<dialog id="maker"><h2 id="makerTitle">Making your video</h2><div id="working"><p>Keep this page open and your screen on.</p><progress id="progress" max="1" value="0" aria-label="Video progress"></progress><p id="progressText" class="note" role="status"></p><button id="stopMaking">Stop</button></div><div id="ready" hidden><video id="result" playsinline controls loop></video><p id="readyNote" class="note"></p><div class="row"><button id="closeMaker">Done</button><button id="saveVideo" class="primary">Save to Photos</button></div></div></dialog>
+
+<div id="toast" role="status"></div>
+<input id="photoFile" type="file" accept="image/*" hidden>
+<input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac" hidden>
+
+<script src="js/geo.js"></script>
+<script src="js/routes.js"></script>
+<script src="js/map.js"></script>
+<script src="js/film.js"></script>
+<script src="js/music.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
