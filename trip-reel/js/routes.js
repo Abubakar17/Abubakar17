@@ -4,6 +4,7 @@ const MODES = {
   train: { label: 'Train', verb: 'by train', color: '#ff7aa8', rgb: '255,122,168', net: 'railroads' },
   car: { label: 'Car', verb: 'by car', color: '#ffc861', rgb: '255,200,97', net: 'roads' },
   bus: { label: 'Bus', verb: 'by bus', color: '#b79bff', rgb: '183,155,255', net: 'roads' },
+  scooter: { label: 'Scooter', verb: 'by scooter', color: '#c8f26a', rgb: '200,242,106', net: 'roads' },
   ferry: { label: 'Boat', verb: 'by boat', color: '#4fe3c4', rgb: '79,227,196' },
 };
 function graph(kind) { const L = World.nets[kind]; if (!L || L.g) return L && L.g; // one node per distinct vertex
@@ -37,7 +38,9 @@ function arcBetween(a, b, bow, n) { const side = norm(cross(a, b)), th = angle(a
 
 const legCache = new Map();
 // {pts, cam (steadier line for the camera), km, theta, real}
-function legFor(A, B, mode) { const key = [A.lon, A.lat, B.lon, B.lat, mode, !!World.nets[MODES[mode].net]].join(); if (legCache.has(key)) return legCache.get(key);
+function legFor(A, B, mode) { const key = [A.lon, A.lat, B.lon, B.lat, mode, !!World.nets[MODES[mode].net], B.via || ''].join(); if (legCache.has(key)) return legCache.get(key);
+  if (B.via) { // a round tour through a few points, such as a lap of an island
+    const w = [A, ...B.via.map(([lon, lat]) => ({ lon, lat })), B].map(p => unit(p.lon, p.lat)), raw = even(w, 240), pts = blur(raw, 12), leg = { pts, cam: pts.map(() => fitCam(w).c), km: B.viaKm || lengthOf(w) * EARTH * 1.25, theta: 2 * Math.max(...w.map(p => angle(p, fitCam(w).c))), real: false }; legCache.set(key, leg); return leg; }
   const a = unit(A.lon, A.lat), b = unit(B.lon, B.lat), theta = Math.max(angle(a, b), 1e-5), net = MODES[mode].net; let pts, km = theta * EARTH, real = mode === 'plane';
   if (net) { const p = theta * EARTH < 5000 && theta * EARTH > 12 ? groundPath(net, A, B) : null, L = p && lengthOf(p); if (p && L < theta * 2.2 + .008) { pts = blur(even(p, 400), 2); km = L * EARTH * (net === 'roads' ? 1.07 : 1); real = true; } else km *= 1.25; }
   if (!pts) pts = mode === 'plane' ? arcBetween(a, b, 0, 160) : arcBetween(a, b, .07, 160);

@@ -2,7 +2,7 @@
 @font-face{font-family:"Sofia Sans Extra Condensed";src:url(fonts/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2) format("woff2");font-weight:1 1000;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
 @font-face{font-family:"Sofia Sans";src:url(fonts/sofia-sans-latin-wght-normal.woff2) format("woff2");font-weight:1 1000}
 @font-face{font-family:"Sofia Sans";src:url(fonts/sofia-sans-latin-ext-wght-normal.woff2) format("woff2");font-weight:1 1000;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
-:root{color-scheme:dark;--ground:#0f1126;--raise:#1a1d3e;--raise2:#272b58;--ink:#f5f2ff;--dim:#a9abd6;--line:#4b5196;--plane:#8fe3ff;--train:#ff7aa8;--car:#ffc861;--bus:#b79bff;--ferry:#4fe3c4;--show:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+:root{color-scheme:dark;--ground:#0f1126;--raise:#1a1d3e;--raise2:#272b58;--ink:#f5f2ff;--dim:#a9abd6;--line:#4b5196;--plane:#8fe3ff;--train:#ff7aa8;--car:#ffc861;--bus:#b79bff;--ferry:#4fe3c4;--scooter:#c8f26a;--show:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{height:100%;-webkit-text-size-adjust:100%}
@@ -43,8 +43,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 #composer{margin-top:14px;padding:16px 16px 8px;background:var(--raise);border-radius:22px}
 #ask{display:block;font:800 30px/1.05 var(--show);margin-bottom:12px}
-#modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
-.mode{height:62px;padding:6px 0 0;border-radius:14px;background:var(--raise2);display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;font-weight:600;color:var(--dim)}
+#modes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:10px}
+.mode{height:62px;padding:6px 0 0;border-radius:14px;background:var(--raise2);display:grid;justify-items:center;align-content:center;gap:2px;font-size:clamp(12px,3.5vw,14px);font-weight:600;color:var(--dim)}
 .mode[aria-checked=true]{background:var(--c);color:#15173a}
 #searchBox{position:relative}
 #city{width:100%;height:56px;padding:0 18px;border:2px solid var(--line);border-radius:16px;background:var(--ground);font-size:19px;font-weight:600}
@@ -66,7 +66,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .leg::before{content:"";position:absolute;left:15px;top:-14px;bottom:-16px;width:6px;background:var(--c);border-radius:3px}
 .leg>button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px 0 10px;background:none;color:inherit;font-weight:600;margin-left:-10px}
 .leg small{color:var(--dim);font-size:15px}
-.leg .pick{display:flex;gap:4px;flex-wrap:nowrap;margin-left:-6px}
+.leg .pick{display:flex;gap:4px;flex-wrap:wrap;margin-left:-6px}
 .leg .pick button{width:46px;min-height:46px;padding:0;border-radius:14px;display:grid;place-items:center;background:var(--raise2);color:var(--dim)}
 .leg .pick button[aria-checked=true]{background:var(--c);color:#15173a}
 .place{display:flex;align-items:center;gap:10px;min-height:60px;position:relative}
@@ -80,7 +80,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dragging{z-index:5}.dragging .place{background:var(--raise2);border-radius:14px;margin:0 -10px;padding:0 10px}.dragging .place::before{left:-32px}.dragging .leg{opacity:.25}
 .edit{display:grid;gap:10px;padding:6px 0 14px}
 .edit label{font-size:15px;color:var(--dim)}
-.edit input{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:var(--ground);color:var(--ink);font-size:17px}
+.edit input[type=text]{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:var(--ground);color:var(--ink);font-size:17px}
 .edit div{display:flex;flex-wrap:wrap;gap:8px}
 .edit button{padding:0 16px;font-size:15px}
 

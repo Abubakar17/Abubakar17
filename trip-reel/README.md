@@ -2,7 +2,7 @@
 
 Turn the places you went this year into a vertical map video: pick cities and how you travelled between them, add photos and music, preview, then save an MP4 (1080 × 1920).
 
-It is a static page with no accounts or server. Trips, photos and songs stay in the browser. Serve the folder from any web host, or locally with `python3 -m http.server`.
+It is a static page with no accounts or server. Trips, photos and songs are kept in the browser on your device and are never uploaded; a content security policy blocks the page from sending data to any other site. Serve the folder from any web host, or locally with `python3 -m http.server`.
 
 - `js/geo.js` map data, town search · `js/routes.js` road and rail routing · `js/map.js` globe drawing · `js/film.js` timeline and scenes · `js/music.js` soundtracks · `js/export.js` MP4 encoding · `js/app.js` the page
 - `tools/build-data.js` rebuilds `data/`

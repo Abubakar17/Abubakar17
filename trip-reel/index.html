@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Trip reel</title>
-<meta name="claude:search" content="Trip reel makes a vertical travel map video from the places someone visited in a year. You type or paste cities, choose plane, train, car, bus or boat between them, add photos and music, then preview and export an MP4. It has a dusk-blue night globe with city lights and glowing routes, and ends with total kilometres and countries. Also known as a travel map animation, route animation or year-in-travel recap.">
+<meta name="claude:search" content="Trip reel makes a vertical travel map video from the places someone visited in a year. You type or paste cities, choose plane, train, car, bus, scooter or boat between them, add photos and music, then preview and export an MP4. It has a dusk-blue night globe with city lights and glowing routes, and ends with total kilometres and countries. Also known as a travel map animation, route animation or year-in-travel recap.">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Turn the places you went this year into a map video you can share.">
 <meta name="theme-color" content="#0f1126">
@@ -57,13 +58,13 @@
       <div id="own" hidden><p id="songName"></p><label for="songStart">Start the song at <output id="songAt">0:00</output></label><input id="songStart" type="range" min="0" max="100" value="0" step="1"><button id="swapSong" class="link">Choose another song</button></div>
       <label class="check"><input id="sfx" type="checkbox"> <span>Add travel sounds</span></label>
     </div>
-    <footer>Your trips, photos and song stay on this device. Town data: GeoNames (CC BY 4.0). Map data: Natural Earth.</footer>
+    <footer>Your trips, photos and song stay on this device and are never uploaded. Town data: GeoNames (CC BY 4.0). Map data: Natural Earth.</footer>
   </section>
 
   <nav id="bar"><button id="play">Preview</button><button id="make" class="primary">Make video</button></nav>
 </main>
 
-<dialog id="paste"><form method="dialog"><h2>Paste your places</h2><p>One per line, in the order you went. Add how you got there, or leave it out and it becomes a plane.</p><textarea id="list" rows="9" placeholder="Karachi&#10;Dubai by plane&#10;Istanbul by plane&#10;Ankara by train&#10;Göreme, Turkey by bus"></textarea><p id="pasteNote" class="note" role="status"></p><div class="row"><button value="cancel" type="button" id="cancelPaste">Cancel</button><button id="addPaste" class="primary" type="button">Add places</button></div></form></dialog>
+<dialog id="paste"><form method="dialog"><h2>Paste your places</h2><p>Write them in the order you went, one per line or as a route. “x7”, “and back” and “by train” all work.</p><textarea id="list" rows="9" placeholder="Karachi -> Dubai -> Istanbul plane&#10;Istanbul -> Ankara and back train x2&#10;Istanbul -> Rome plane&#10;Naples by car"></textarea><p id="pasteNote" class="note" role="status"></p><div class="row"><button value="cancel" type="button" id="cancelPaste">Cancel</button><button id="addPaste" class="primary" type="button">Add places</button></div></form></dialog>
 
 <dialog id="maker"><h2 id="makerTitle">Making your video</h2><div id="working"><p>Keep this page open and your screen on.</p><progress id="progress" max="1" value="0" aria-label="Video progress"></progress><p id="progressText" class="note" role="status"></p><button id="stopMaking">Stop</button></div><div id="ready" hidden><video id="result" playsinline controls loop></video><p id="readyNote" class="note"></p><div class="row"><button id="closeMaker">Done</button><button id="saveVideo" class="primary">Save to Photos</button></div></div></dialog>
 
@@ -77,6 +78,7 @@
 <script src="js/film.js"></script>
 <script src="js/music.js"></script>
 <script src="js/export.js"></script>
+<script src="js/sample.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
